@@ -1,0 +1,17 @@
+{
+  "name": "Momente A1.1 Academy",
+  "short_name": "Momente A1.1",
+  "description": "أكاديمية Momente A1.1 لتعلم الألمانية بالعربية",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#3157d5",
+  "icons": [{
+    "src": "assets/images/momente-icon.svg",
+    "sizes": "any",
+    "type": "image/svg+xml",
+    "purpose": "any maskable"
+  }]
+}
