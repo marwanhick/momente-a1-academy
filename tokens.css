@@ -1,0 +1,2 @@
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap');
+:root{--primary:#3157d5;--primary-2:#6d82f5;--accent:#f4b942;--bg:#f6f8fc;--surface:#fff;--ink:#172033;--muted:#7b879c;--line:#e8edf5;--success:#18a875;--danger:#e45d68;--navy:#14213a;--radius:20px;--shadow:0 12px 36px rgba(28,45,82,.07);--space:clamp(14px,2vw,28px);--ease:220ms cubic-bezier(.2,.7,.2,1)}
