@@ -3,9 +3,10 @@
 ## Vercel project
 - Framework Preset: Other
 - Root Directory: `./`
-- Build Command: empty
-- Output Directory: empty (serve static files from repository root)
-- Install Command: leave default
+- Build Command: leave empty (the app is static and needs no build).
+- Output Directory: leave empty; Vercel serves `index.html` and assets from the project root.
+- Install Command: leave empty; there are no runtime dependencies.
+- No `public/` directory is required.
 
 ## Environment Variables (add as Secret)
 Required:
@@ -25,8 +26,15 @@ Optional model configuration:
 
 After adding/changing variables, redeploy the latest deployment.
 
+## Deploy
+1. Import this repository into Vercel and keep the project root as `./`.
+2. Add `SENSENOVA_API_KEY` under Project Settings → Environment Variables (Production; add Preview/Development if needed).
+3. Deploy. The static app is served at `/`; the AI endpoint is `POST /api/ai`.
+4. Open the deployment and verify the app. A `GET /api/ai` response reports configured provider names only, never key values.
+5. To run locally, use Node.js 20+ and `npm start`; define provider keys in the shell or a local ignored `.env` loader of your choice. The repository does not load `.env` files itself.
+
 ## Smart routing
-For ordinary questions, the router tries SenseNova first, then Gemini, OpenAI, and Manus when configured. For requests that appear analytical/complex, it tries OpenAI, Gemini, SenseNova, then Manus. If a provider fails or times out, it tries the next configured provider. Each attempt has an 18-second timeout.
+For ordinary questions, the router tries SenseNova first, then Gemini, OpenAI, and Manus when configured. For requests that appear analytical/complex, it tries OpenAI, Gemini, SenseNova, then Manus. If a provider fails or times out, it tries the next configured provider. Each attempt has a 6.5-second timeout, keeping the full fallback chain within the configured 30-second function duration.
 
 Speed depends on provider latency, network conditions, account limits, and model availability. Fallback improves availability but may increase response time.
 

@@ -18,7 +18,11 @@ Momente A1.1 Academy هو مسار تعلم عربي RTL لمبتدئي الأل
 
 ## التشغيل
 
-- `server.js` يخدم الملفات الثابتة ويمرر `POST /api/ai` إلى خدمة LLM المدمجة عبر أسرار بيئة الخادم.
+- `server.js` يخدم الملفات محليًا ويمرر `/api/ai` إلى المعالج المشترك في `api/ai.js`. على Vercel يعمل الملف نفسه كدالة Serverless.
 - `assets/js/course-data.js` يظل مصدر المحتوى والأسئلة؛ لا يكتب AI فوقه.
 - `assets/js/assistant.js` يدير واجهة المساعد ويعرض الرد بعد تمريره عبر escaping بسيط.
 - التقدم الدراسي والمفضلة والامتحان تظل في LocalStorage كما في النسخة الأصلية.
+
+## النشر
+
+يخدم Vercel `index.html` والملفات الثابتة من جذر المشروع؛ يحدد `vercel.json` مهلة دالة `api/ai.js`. تحفظ مفاتيح المزودين في Environment Variables على Vercel ولا تدخل إلى حزمة المتصفح.

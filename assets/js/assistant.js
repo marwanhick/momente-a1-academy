@@ -1,6 +1,6 @@
 (() => {
   const $ = (selector) => document.querySelector(selector);
-  const assistantState = { history: [], pending: false, listening: false, voiceReply: false, recognition: null };
+  const assistantState = { history: [], pending: false, listening: false, recognition: null };
   const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const textToHtml = (value) => esc(value).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\n/g, '<br>');
   const providerNames = { sensenova: 'SenseNova', openai: 'OpenAI', gemini: 'Google Gemini', manus: 'Momente AI' };
@@ -47,7 +47,7 @@
       if (!response.ok || !data.ok) throw new Error(data.error || 'تعذر الاتصال بالمساعد.');
       assistantState.history.push({ role: 'user', content: clean }, { role: 'assistant', content: data.answer });
       addMessage('assistant', data.answer, providerNames[data.provider] || lessonContext().title || 'A1.1');
-      if (speakResponse || assistantState.voiceReply) speak(data.answer);
+      if (speakResponse) speak(data.answer);
     } catch (error) {
       const message = error.message || 'حصلت مشكلة بسيطة.'; addMessage('assistant', `${message}\nجرّب مرة أخرى بعد لحظات.`, 'تنبيه');
       if (speakResponse) speak(message);
@@ -62,7 +62,7 @@
     recognition.onstart = () => { assistantState.listening = true; setVoiceStatus('بسمعك... اتكلم دلوقتي', true); };
     recognition.onresult = (event) => { transcript = Array.from(event.results).map((result) => result[0].transcript).join(''); const input = $('#assistantInput'); if (input) input.value = transcript; };
     recognition.onerror = () => { assistantState.listening = false; setVoiceStatus('مش قادر أسمعك؛ اكتب سؤالك لو الميكروفون غير مدعوم.'); };
-    recognition.onend = () => { assistantState.listening = false; setVoiceStatus(''); if (transcript.trim()) { assistantState.voiceReply = true; ask(transcript, null, true); } };
+    recognition.onend = () => { assistantState.listening = false; setVoiceStatus(''); if (transcript.trim()) ask(transcript, null, true); };
     try { recognition.start(); } catch { setVoiceStatus('افتح صلاحية الميكروفون أو استخدم الكتابة.'); }
   }
   window.askAIAboutQuestion = (questionIndex) => { const question = questionContext(questionIndex); if (!question) return; navToAssistant(); ask(`اشرح لي هذا السؤال خطوة بخطوة، ولماذا الإجابة الصحيحة هي «${question.answer}»؟`, question); };

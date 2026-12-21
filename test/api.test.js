@@ -1,0 +1,120 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import handler from '../api/ai.js';
+
+const providerEnv = [
+  'SENSENOVA_API_KEY',
+  'GEMINI_API_KEY',
+  'OPENAI_API_KEY',
+  'BUILT_IN_FORGE_API_KEY',
+  'BUILT_IN_FORGE_API_URL',
+  'AI_ROUTER_MODE',
+];
+
+async function withEnv(env, run) {
+  const previous = Object.fromEntries(providerEnv.map((name) => [name, process.env[name]]));
+  const originalFetch = globalThis.fetch;
+  for (const name of providerEnv) delete process.env[name];
+  Object.assign(process.env, env);
+  try {
+    return await run();
+  } finally {
+    for (const name of providerEnv) {
+      if (previous[name] === undefined) delete process.env[name];
+      else process.env[name] = previous[name];
+    }
+    globalThis.fetch = originalFetch;
+  }
+}
+
+function mockResponse() {
+  return {
+    headers: {},
+    statusCode: 200,
+    setHeader(name, value) {
+      this.headers[name] = value;
+    },
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return this;
+    },
+  };
+}
+
+test('GET reports provider configuration without exposing credentials', async () => {
+  await withEnv({ SENSENOVA_API_KEY: 'test-only-key' }, async () => {
+    const res = mockResponse();
+    await handler({ method: 'GET' }, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.providers.sensenova, true);
+    assert.equal(JSON.stringify(res.body).includes('test-only-key'), false);
+    assert.equal(res.headers['Cache-Control'], 'no-store');
+  });
+});
+
+test('SenseNova handles a question through the protected server route', async () => {
+  await withEnv({
+    SENSENOVA_API_KEY: 'test-only-key',
+    AI_ROUTER_MODE: 'sensenova-first',
+  }, async () => {
+    let request;
+    globalThis.fetch = async (url, options) => {
+      request = { url, options };
+      return new Response(JSON.stringify({
+        choices: [{ message: { content: 'إجابة تجريبية' } }],
+      }));
+    };
+
+    const res = mockResponse();
+    await handler({ method: 'POST', body: { message: 'اشرح السؤال' } }, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.answer, 'إجابة تجريبية');
+    assert.equal(res.body.provider, 'sensenova');
+    assert.equal(request.url, 'https://token.sensenova.ai/v1/chat/completions');
+    assert.equal(request.options.headers.Authorization, 'Bearer test-only-key');
+    assert.equal(JSON.stringify(res.body).includes('test-only-key'), false);
+  });
+});
+
+test('router falls back to Gemini when SenseNova is unavailable', async () => {
+  await withEnv({
+    SENSENOVA_API_KEY: 'test-sensenova-key',
+    GEMINI_API_KEY: 'test-gemini-key',
+    AI_ROUTER_MODE: 'sensenova-first',
+  }, async () => {
+    const requested = [];
+    globalThis.fetch = async (url) => {
+      requested.push(url);
+      if (url.startsWith('https://token.sensenova.ai/')) {
+        return new Response(JSON.stringify({ error: { message: 'unavailable' } }), { status: 503 });
+      }
+      return new Response(JSON.stringify({
+        candidates: [{ content: { parts: [{ text: 'رد بديل' }] } }],
+      }));
+    };
+
+    const res = mockResponse();
+    await handler({ method: 'POST', body: { message: 'سؤال عادي' } }, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.answer, 'رد بديل');
+    assert.equal(res.body.provider, 'gemini');
+    assert.equal(requested.length, 2);
+  });
+});
+
+test('rejects invalid and empty request bodies', async () => {
+  await withEnv({}, async () => {
+    for (const body of [null, [], '{}']) {
+      const res = mockResponse();
+      await handler({ method: 'POST', body }, res);
+      assert.equal(res.statusCode, 400);
+    }
+  });
+});
