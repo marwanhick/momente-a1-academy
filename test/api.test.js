@@ -82,6 +82,28 @@ test('SenseNova handles a question through the protected server route', async ()
   });
 });
 
+test('auto mode keeps SenseNova primary for complex questions', async () => {
+  await withEnv({
+    SENSENOVA_API_KEY: 'test-sensenova-key',
+    OPENAI_API_KEY: 'test-openai-key',
+  }, async () => {
+    const requested = [];
+    globalThis.fetch = async (url) => {
+      requested.push(url);
+      return new Response(JSON.stringify({
+        choices: [{ message: { content: 'شرح مناسب' } }],
+      }));
+    };
+
+    const res = mockResponse();
+    await handler({ method: 'POST', body: { message: 'حلل السؤال بالتفصيل' } }, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.provider, 'sensenova');
+    assert.deepEqual(requested, ['https://token.sensenova.ai/v1/chat/completions']);
+  });
+});
+
 test('router falls back to Gemini when SenseNova is unavailable', async () => {
   await withEnv({
     SENSENOVA_API_KEY: 'test-sensenova-key',
@@ -106,6 +128,50 @@ test('router falls back to Gemini when SenseNova is unavailable', async () => {
     assert.equal(res.body.answer, 'رد بديل');
     assert.equal(res.body.provider, 'gemini');
     assert.equal(requested.length, 2);
+  });
+});
+
+test('voice mode returns a validated turn-based German response', async () => {
+  await withEnv({
+    SENSENOVA_API_KEY: 'test-only-key',
+    AI_ROUTER_MODE: 'sensenova-first',
+  }, async () => {
+    let requestBody;
+    globalThis.fetch = async (_url, options) => {
+      requestBody = JSON.parse(options.body);
+      return new Response(JSON.stringify({
+        choices: [{
+          message: {
+            content: JSON.stringify({
+              reply: 'Was machst du gern?',
+              translation: 'ماذا تحب أن تفعل؟',
+              correction: '',
+            }),
+          },
+        }],
+      }));
+    };
+
+    const res = mockResponse();
+    await handler({
+      method: 'POST',
+      body: {
+        mode: 'voice',
+        message: 'Ich gern tanzen.',
+        voice: { scenario: 'guided', translation: true, corrections: true },
+      },
+    }, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body.voice, {
+      reply: 'Was machst du gern?',
+      translation: 'ماذا تحب أن تفعل؟',
+      correction: '',
+    });
+    assert.equal(res.body.answer, 'Was machst du gern?');
+    assert.match(requestBody.messages[0].content, /رد بالألمانية البسيطة فقط/);
+    assert.match(requestBody.messages[0].content, /translation ترجمة عربية موجزة/);
+    assert.equal(JSON.stringify(res.body).includes('test-only-key'), false);
   });
 });
 

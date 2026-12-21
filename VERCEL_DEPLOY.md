@@ -33,8 +33,10 @@ After adding/changing variables, redeploy the latest deployment.
 4. Open the deployment and verify the app. A `GET /api/ai` response reports configured provider names only, never key values.
 5. To run locally, use Node.js 20+ and `npm start`; define provider keys in the shell or a local ignored `.env` loader of your choice. The repository does not load `.env` files itself.
 
+The static shell and learning assets are cached by `sw.js` for offline access after the first successful load. API calls are never cached; AI conversation and speech recognition services that require a network connection remain unavailable offline.
+
 ## Smart routing
-For ordinary questions, the router tries SenseNova first, then Gemini, OpenAI, and Manus when configured. For requests that appear analytical/complex, it tries OpenAI, Gemini, SenseNova, then Manus. If a provider fails or times out, it tries the next configured provider. Each attempt has a 6.5-second timeout, keeping the full fallback chain within the configured 30-second function duration.
+By default, the router tries SenseNova first for all questions, then Gemini, OpenAI, and Manus when configured. `AI_ROUTER_MODE=gemini-first` explicitly changes the preferred provider. If a provider fails or times out, it tries the next configured provider. Each attempt has a 6.5-second timeout, keeping the full fallback chain within the configured 30-second function duration.
 
 Speed depends on provider latency, network conditions, account limits, and model availability. Fallback improves availability but may increase response time.
 
