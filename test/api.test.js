@@ -82,6 +82,28 @@ test('SenseNova handles a question through the protected server route', async ()
   });
 });
 
+test('auto mode keeps SenseNova primary for complex questions', async () => {
+  await withEnv({
+    SENSENOVA_API_KEY: 'test-sensenova-key',
+    OPENAI_API_KEY: 'test-openai-key',
+  }, async () => {
+    const requested = [];
+    globalThis.fetch = async (url) => {
+      requested.push(url);
+      return new Response(JSON.stringify({
+        choices: [{ message: { content: 'شرح مناسب' } }],
+      }));
+    };
+
+    const res = mockResponse();
+    await handler({ method: 'POST', body: { message: 'حلل السؤال بالتفصيل' } }, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.provider, 'sensenova');
+    assert.deepEqual(requested, ['https://token.sensenova.ai/v1/chat/completions']);
+  });
+});
+
 test('router falls back to Gemini when SenseNova is unavailable', async () => {
   await withEnv({
     SENSENOVA_API_KEY: 'test-sensenova-key',
@@ -106,6 +128,113 @@ test('router falls back to Gemini when SenseNova is unavailable', async () => {
     assert.equal(res.body.answer, 'رد بديل');
     assert.equal(res.body.provider, 'gemini');
     assert.equal(requested.length, 2);
+  });
+});
+
+test('voice mode returns a validated turn-based German response', async () => {
+  await withEnv({
+    SENSENOVA_API_KEY: 'test-only-key',
+    AI_ROUTER_MODE: 'sensenova-first',
+  }, async () => {
+    let requestBody;
+    globalThis.fetch = async (_url, options) => {
+      requestBody = JSON.parse(options.body);
+      return new Response(JSON.stringify({
+        choices: [{
+          message: {
+            content: JSON.stringify({
+              reply: 'Was machst du gern?',
+              translation: 'ماذا تحب أن تفعل؟',
+              correction: '',
+            }),
+          },
+        }],
+      }));
+    };
+
+    const res = mockResponse();
+    await handler({
+      method: 'POST',
+      body: {
+        mode: 'voice',
+        message: 'Ich gern tanzen.',
+        voice: { scenario: 'guided', translation: true, corrections: true },
+      },
+    }, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body.voice, {
+      reply: 'Was machst du gern?',
+      translation: 'ماذا تحب أن تفعل؟',
+      correction: '',
+    });
+    assert.equal(res.body.answer, 'Was machst du gern?');
+    assert.match(requestBody.messages[0].content, /رد بالألمانية البسيطة فقط/);
+    assert.match(requestBody.messages[0].content, /translation ترجمة عربية موجزة/);
+    assert.equal(JSON.stringify(res.body).includes('test-only-key'), false);
+  });
+});
+
+test('writing mode validates correction output and keeps lesson references in context', async () => {
+  await withEnv({
+    SENSENOVA_API_KEY: 'test-sensenova-key',
+    GEMINI_API_KEY: 'test-gemini-key',
+  }, async () => {
+    const requested = [];
+    let firstRequestBody;
+    globalThis.fetch = async (url, options) => {
+      requested.push(url);
+      if (url.startsWith('https://token.sensenova.ai/')) {
+        firstRequestBody = JSON.parse(options.body);
+        return new Response(JSON.stringify({
+          choices: [{ message: { content: 'not structured output' } }],
+        }));
+      }
+      return new Response(JSON.stringify({
+        candidates: [{
+          content: {
+            parts: [{
+              text: JSON.stringify({
+                corrected: 'Ich heiße Sara.',
+                explanation: 'مع ich نستخدم heiße.',
+                corrections: [{
+                  original: 'Ich heißt Sara.',
+                  corrected: 'Ich heiße Sara.',
+                  reason: 'التصريف الصحيح مع ich هو heiße.',
+                }],
+              }),
+            }],
+          },
+        }],
+      }));
+    };
+
+    const res = mockResponse();
+    await handler({
+      method: 'POST',
+      body: {
+        mode: 'writing',
+        message: 'Ich heißt Sara.',
+        lesson: {
+          id: 'l01',
+          title: 'Ich heiße Miriam.',
+          page: 6,
+          goal: 'التعريف بالنفس',
+          explanation: [{ heading: 'تصريف heißen', body: 'مع ich نستخدم heiße.' }],
+        },
+      },
+    }, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.provider, 'gemini');
+    assert.equal(res.body.writing.corrected, 'Ich heiße Sara.');
+    assert.equal(res.body.writing.corrections.length, 1);
+    assert.match(firstRequestBody.messages[0].content, /"page":6/);
+    assert.match(firstRequestBody.messages[0].content, /لا تخترع مراجع/);
+    assert.deepEqual(requested, [
+      'https://token.sensenova.ai/v1/chat/completions',
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=test-gemini-key',
+    ]);
   });
 });
 
