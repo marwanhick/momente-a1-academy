@@ -6,6 +6,7 @@
     'germanA11ExamState',
     'mimoA11Theme',
     'momenteVoiceTurns',
+    'momenteLearningState',
   ];
   const settings = document.querySelector('#settings .settings-panel');
   if (!settings) return;
@@ -62,6 +63,15 @@
         parsed.every((turn) => turn && ['user', 'assistant'].includes(turn.role) &&
           typeof turn.text === 'string' && turn.text.length <= 1200);
     }
+    if (key === 'momenteLearningState') {
+      return parsed && typeof parsed === 'object' && parsed.version === 1 &&
+        parsed.metrics && typeof parsed.metrics === 'object' &&
+        Array.isArray(parsed.mistakes) && parsed.mistakes.length <= 1000 &&
+        Array.isArray(parsed.activity) && parsed.activity.length <= 1000 &&
+        parsed.notes && typeof parsed.notes === 'object' && !Array.isArray(parsed.notes) &&
+        Array.isArray(parsed.bookmarks) &&
+        parsed.vocabulary && typeof parsed.vocabulary === 'object' && !Array.isArray(parsed.vocabulary);
+    }
     return false;
   }
 
@@ -103,8 +113,8 @@
     const file = fileInput.files?.[0];
     fileInput.value = '';
     if (!file) return;
-    if (file.size > 1_000_000) {
-      say('حجم ملف النسخة الاحتياطية أكبر من 1 ميغابايت.', true);
+    if (file.size > 5_000_000) {
+      say('حجم ملف النسخة الاحتياطية أكبر من 5 ميغابايت.', true);
       return;
     }
 

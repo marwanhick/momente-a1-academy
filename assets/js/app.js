@@ -15,21 +15,25 @@ function makeExamples(){let all=[];COURSE.lessons.forEach((l,i)=>(l.explanation|
 let examState=null;try{examState=JSON.parse(localStorage.getItem('germanA11ExamState')||'null')}catch(e){}
 function startExam(){
   const all=COURSE.lessons.flatMap((l,li)=>l.exercises.map((q,qi)=>({...q,lesson:li+1,lessonTitle:l.title,sourceIndex:qi})));
-  const pool=[...all].sort(()=>Math.random()-.5).slice(0,30);
-  examState={items:pool,answers:{},started:Date.now()};
+  const scope=$('#examScope')?.value||'all',count=Number($('#examCount')?.value)||30;
+  const minutes=Number($('#examDuration')?.value??30);
+  const matching=all.filter(q=>scope==='all'||scope===`unit-${Math.ceil(q.lesson/3)}`||scope===`lesson-${q.lesson}`);
+  const pool=[...matching].sort(()=>Math.random()-.5).slice(0,Math.min(count,matching.length));
+  examState={items:pool,answers:{},started:Date.now(),durationSeconds:minutes*60,scope};
   try{localStorage.setItem('germanA11ExamState',JSON.stringify(examState))}catch(e){}
   renderExam();
 }
 function renderExam(){
   const box=$('#examBody'); if(!examState){box.innerHTML='<button class="btn primary" onclick="startExam()">ابدأ الامتحان</button>';return}
-  const elapsed=Math.floor((Date.now()-examState.started)/1000),left=Math.max(0,1800-elapsed);
+  const duration=Number.isFinite(examState.durationSeconds)?examState.durationSeconds:1800;
+  const elapsed=Math.floor((Date.now()-examState.started)/1000),left=duration?Math.max(0,duration-elapsed):null;
   if(left===0){finishExam();return}
   const mm=String(Math.floor(left/60)).padStart(2,'0'),ss=String(left%60).padStart(2,'0');
-  box.innerHTML=`<div class="lesson-head"><b>الوقت المتبقي: <span id="examTimer">${mm}:${ss}</span></b><p>أجب عن الأسئلة الثلاثين ثم اضغط تسليم الامتحان.</p></div>`+
-  examState.items.map((q,i)=>`<div class="question"><p>${i+1}. ${esc(q.question)} <small class="muted">· الدرس ${q.lesson}</small></p>${q.options?.length?`<div class="options">${q.options.map(o=>`<button class="option ${examState.answers[i]===o?'correct':''}" onclick='examAnswer(${i},${JSON.stringify(o)})'>${esc(o)}</button>`).join('')}</div>`:`<input value="${esc(examState.answers[i]||'')}" id="examText${i}" placeholder="اكتب الإجابة" style="width:100%;padding:12px;border:1px solid #dfe5ef;border-radius:10px"><button class="btn secondary" style="margin-top:8px" onclick="examTextAnswer(${i})">حفظ الإجابة</button>`}</div>`).join('')+
+  box.innerHTML=`<div class="lesson-head"><b>${duration?'الوقت المتبقي: <span id="examTimer">'+mm+':'+ss+'</span>':'اختبار دون مؤقت'}</b><p>أجب عن ${examState.items.length} سؤالًا ثم اضغط تسليم الامتحان.</p></div>`+
+  examState.items.map((q,i)=>`<div class="question"><p>${i+1}. ${esc(q.question)} <small class="muted">· الدرس ${q.lesson}</small></p>${q.options?.length?`<div class="options">${q.options.map(o=>`<button class="option ${examState.answers[i]===o?(String(o).trim()===String(q.answer).trim()?'correct':'wrong'):''}" onclick='examAnswer(${i},${JSON.stringify(o)})'>${esc(o)}</button>`).join('')}</div>`:`<input value="${esc(examState.answers[i]||'')}" id="examText${i}" placeholder="اكتب الإجابة" style="width:100%;padding:12px;border:1px solid #dfe5ef;border-radius:10px"><button class="btn secondary" style="margin-top:8px" onclick="examTextAnswer(${i})">حفظ الإجابة</button>`}</div>`).join('')+
   `<button class="btn primary" onclick="finishExam()">تسليم الامتحان وحساب النتيجة</button>`;
   clearInterval(window.examClock);
-  window.examClock=setInterval(()=>{if(!examState){clearInterval(window.examClock);return}const t=Math.max(0,1800-Math.floor((Date.now()-examState.started)/1000));const el=$('#examTimer');if(el)el.textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');if(t===0)finishExam()},1000);
+  if(duration)window.examClock=setInterval(()=>{if(!examState){clearInterval(window.examClock);return}const t=Math.max(0,duration-Math.floor((Date.now()-examState.started)/1000));const el=$('#examTimer');if(el)el.textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');if(t===0)finishExam()},1000);
 }
 function examAnswer(i,o){examState.answers[i]=o;try{localStorage.setItem('germanA11ExamState',JSON.stringify(examState))}catch(e){}renderExamKeepScroll()}
 function examTextAnswer(i){const el=$('#examText'+i);if(!el)return;examState.answers[i]=el.value.trim();try{localStorage.setItem('germanA11ExamState',JSON.stringify(examState))}catch(e){}el.blur()}
@@ -41,8 +45,8 @@ function finishExam(){
  const wrong=examState.items.length-correct;
  const pct=Math.round(correct/examState.items.length*100);
  const mistakes=examState.items.filter((q,i)=>examState.answers[i]!==q.answer).map(q=>({q:q.question,answer:q.answer,why:q.why,lesson:q.lesson}));
- try{st.lastExam={date:new Date().toISOString(),correct,total:examState.items.length,pct,mistakes};localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
- $('#examBody').innerHTML=`<div class="lesson-head"><span class="unit">نتيجة الامتحان</span><h1>${correct} / 30</h1><p>النسبة: ${pct}% · الإجابات الصحيحة: ${correct} · الأخطاء: ${wrong}</p></div><div class="block"><h3>مراجعة الأخطاء</h3>${mistakes.length?mistakes.map(x=>`<div class="question"><b>${esc(x.q)}</b><p>الإجابة الصحيحة: <strong>${esc(x.answer)}</strong></p><p>${esc(x.why||'')}</p><small>الدرس ${x.lesson}</small></div>`).join(''):'ممتاز! كل إجاباتك صحيحة.'}<button class="btn primary" onclick="startExam()">امتحان جديد</button></div>`;
+ try{st.lastExam={date:new Date().toISOString(),correct,total:examState.items.length,pct,mistakes,scope:examState.scope||'all'};st.examHistory=[st.lastExam,...(st.examHistory||[])].slice(0,20);localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
+ $('#examBody').innerHTML=`<div class="lesson-head"><span class="unit">نتيجة الامتحان</span><h1>${correct} / ${examState.items.length}</h1><p>النسبة: ${pct}% · الإجابات الصحيحة: ${correct} · الأخطاء: ${wrong}</p></div><div class="block"><h3>مراجعة الأخطاء</h3>${mistakes.length?mistakes.map(x=>`<div class="question"><b>${esc(x.q)}</b><p>الإجابة الصحيحة: <strong>${esc(x.answer)}</strong></p><p>${esc(x.why||'')}</p><small>الدرس ${x.lesson}</small></div>`).join(''):'ممتاز! كل إجاباتك صحيحة.'}<button class="btn primary" onclick="startExam()">امتحان جديد</button></div>`;
  examState=null;
 }
 

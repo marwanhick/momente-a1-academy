@@ -10,7 +10,26 @@ function messagesFor(payload) {
   const lesson = payload.lesson || {};
   const question = payload.question || null;
   const voiceMode = payload.mode === "voice";
+  const writingMode = payload.mode === "writing";
   const voiceOptions = payload.voice && typeof payload.voice === "object" ? payload.voice : {};
+  const lessonContext = {
+    id: typeof lesson.id === "string" ? lesson.id : "",
+    title: typeof lesson.title === "string" ? lesson.title.slice(0, 180) : "",
+    page: Number.isInteger(lesson.page) ? lesson.page : null,
+    goal: typeof lesson.goal === "string" ? lesson.goal.slice(0, 500) : "",
+    explanation: Array.isArray(lesson.explanation)
+      ? lesson.explanation.slice(0, 8).map((item) => ({
+        heading: String(item?.heading || "").slice(0, 120),
+        body: String(item?.body || "").slice(0, 1000),
+        examples: Array.isArray(item?.examples)
+          ? item.examples.slice(0, 5).map((pair) => [String(pair?.[0] || "").slice(0, 240), String(pair?.[1] || "").slice(0, 240)])
+          : [],
+      }))
+      : [],
+    dialogue: Array.isArray(lesson.dialogue)
+      ? lesson.dialogue.slice(0, 8).map((line) => [String(line?.[0] || "").slice(0, 40), String(line?.[1] || "").slice(0, 240)])
+      : [],
+  };
   const scenarios = {
     free: "محادثة حرة يومية",
     guided: "محادثة موجهة بأسئلة قصيرة تساعد الطالب على الإجابة",
@@ -33,9 +52,19 @@ ${voiceOptions.corrections ? "correction وضح خطأ ألمانيًا واحد
 اشرح بالعربية المبسطة، واكتب الأمثلة الألمانية باتجاه من اليسار إلى اليمين.
 ساعد الطالب على الفهم خطوة بخطوة. التزم بمستوى A1.1 وسياق الدرس المرسل ولا تخترع قواعد أو إجابات.
 إذا لم تكفِ المعلومات فقل ذلك بوضوح ولا تخمّن. لا تدّعِ أنك قرأت الكتاب كاملًا ولا تنسخ نصوصًا طويلة.
+استخدم اسم الدرس ورقم الصفحة فقط إذا كانا موجودين ضمن سياق الدرس، ولا تخترع مراجع أو تنسب الشرح المستقل إلى نص رسمي.
 `;
-  const system = `${voiceInstructions}
-سياق الدرس: ${JSON.stringify(lesson).slice(0, 5000)}
+  const writingInstructions = writingMode
+    ? `أنت مدرس كتابة ألمانية لمتعلم A1.1. صحح النص الألماني مع الحفاظ على معنى الطالب وحقائقه، ولا تضف معلومات لم يكتبها.
+أعد JSON صالحًا فقط بالمفاتيح corrected وexplanation وcorrections.
+corrected هو النص كاملًا بعد أقل تعديل لازم. explanation شرح عربي موجز.
+corrections قائمة من عناصر original وcorrected وreason، بحد أقصى 8 أخطاء.
+إذا كان النص صحيحًا، أعده كما هو واجعل corrections فارغة. لا تخترع قواعد خارج مستوى A1.1.
+استخدم اسم الدرس ورقم الصفحة فقط إذا كانا موجودين ضمن سياق الدرس، ولا تخترع مراجع أو تنسب الشرح المستقل إلى نص رسمي.
+لا تضع علامات Markdown أو نصًا خارج JSON.`
+    : voiceInstructions;
+  const system = `${writingInstructions}
+سياق الدرس المتاح: ${JSON.stringify(lessonContext)}
 السؤال الحالي: ${JSON.stringify(question).slice(0, 1800)}`;
   const history = Array.isArray(payload.history) ? payload.history.slice(-8) : [];
   const prior = history.filter(m => ["user", "assistant"].includes(m?.role) && typeof m?.content === "string")
@@ -57,6 +86,34 @@ function parseVoiceAnswer(answer) {
     };
   } catch {
     return { reply: answer.trim().slice(0, 1200), translation: "", correction: "" };
+  }
+}
+
+function parseWritingAnswer(answer) {
+  try {
+    const start = answer.indexOf("{");
+    const end = answer.lastIndexOf("}");
+    if (start < 0 || end <= start) throw new Error("invalid_writing_json");
+    const parsed = JSON.parse(answer.slice(start, end + 1));
+    if (typeof parsed.corrected !== "string" || !parsed.corrected.trim()) {
+      throw new Error("invalid_writing_response");
+    }
+    return {
+      corrected: parsed.corrected.trim().slice(0, 2400),
+      explanation: typeof parsed.explanation === "string" ? parsed.explanation.trim().slice(0, 1200) : "",
+      corrections: Array.isArray(parsed.corrections)
+        ? parsed.corrections.filter((item) =>
+          item && typeof item.original === "string" &&
+          typeof item.corrected === "string" && typeof item.reason === "string",
+        ).slice(0, 8).map((item) => ({
+          original: item.original.slice(0, 300),
+          corrected: item.corrected.slice(0, 300),
+          reason: item.reason.slice(0, 600),
+        }))
+        : [],
+    };
+  } catch {
+    return null;
   }
 }
 
@@ -145,6 +202,11 @@ export default async function handler(req, res) {
         if (payload.mode === "voice") {
           const voice = parseVoiceAnswer(answer);
           return res.status(200).json({ ok: true, answer: voice.reply, voice, provider: name, latencyMs: Date.now() - started });
+        }
+        if (payload.mode === "writing") {
+          const writing = parseWritingAnswer(answer);
+          if (!writing) throw new Error("invalid_writing_response");
+          return res.status(200).json({ ok: true, answer: writing.corrected, writing, provider: name, latencyMs: Date.now() - started });
         }
         return res.status(200).json({ ok: true, answer, provider: name, latencyMs: Date.now() - started });
       } catch (error) { console.warn(`[momente-router] ${name} unavailable`); }

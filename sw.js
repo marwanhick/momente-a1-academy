@@ -1,16 +1,19 @@
-const CACHE_NAME = 'momente-academy-shell-v1';
+const CACHE_NAME = 'momente-academy-shell-v8';
 const SHELL_FILES = [
   '/index.html',
   '/manifest.webmanifest',
   '/assets/css/tokens.css',
   '/assets/css/app.css',
   '/assets/css/voice-lab.css',
+  '/assets/css/learning-centers.css',
   '/assets/images/momente-icon.svg',
   '/assets/js/course-data.js',
   '/assets/js/app.js',
   '/assets/js/academy.js',
   '/assets/js/assistant.js',
   '/assets/js/voice-lab.js',
+  '/assets/js/learning-store.js',
+  '/assets/js/learning-centers.js',
   '/assets/js/data-tools.js',
   '/assets/js/pwa.js',
 ];
@@ -18,7 +21,7 @@ const SHELL_FILES = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(SHELL_FILES))
+      .then((cache) => cache.addAll(SHELL_FILES.map((file) => new Request(file, { cache: 'reload' }))))
       .then(() => self.skipWaiting()),
   );
 });

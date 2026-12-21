@@ -175,6 +175,69 @@ test('voice mode returns a validated turn-based German response', async () => {
   });
 });
 
+test('writing mode validates correction output and keeps lesson references in context', async () => {
+  await withEnv({
+    SENSENOVA_API_KEY: 'test-sensenova-key',
+    GEMINI_API_KEY: 'test-gemini-key',
+  }, async () => {
+    const requested = [];
+    let firstRequestBody;
+    globalThis.fetch = async (url, options) => {
+      requested.push(url);
+      if (url.startsWith('https://token.sensenova.ai/')) {
+        firstRequestBody = JSON.parse(options.body);
+        return new Response(JSON.stringify({
+          choices: [{ message: { content: 'not structured output' } }],
+        }));
+      }
+      return new Response(JSON.stringify({
+        candidates: [{
+          content: {
+            parts: [{
+              text: JSON.stringify({
+                corrected: 'Ich heiße Sara.',
+                explanation: 'مع ich نستخدم heiße.',
+                corrections: [{
+                  original: 'Ich heißt Sara.',
+                  corrected: 'Ich heiße Sara.',
+                  reason: 'التصريف الصحيح مع ich هو heiße.',
+                }],
+              }),
+            }],
+          },
+        }],
+      }));
+    };
+
+    const res = mockResponse();
+    await handler({
+      method: 'POST',
+      body: {
+        mode: 'writing',
+        message: 'Ich heißt Sara.',
+        lesson: {
+          id: 'l01',
+          title: 'Ich heiße Miriam.',
+          page: 6,
+          goal: 'التعريف بالنفس',
+          explanation: [{ heading: 'تصريف heißen', body: 'مع ich نستخدم heiße.' }],
+        },
+      },
+    }, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.provider, 'gemini');
+    assert.equal(res.body.writing.corrected, 'Ich heiße Sara.');
+    assert.equal(res.body.writing.corrections.length, 1);
+    assert.match(firstRequestBody.messages[0].content, /"page":6/);
+    assert.match(firstRequestBody.messages[0].content, /لا تخترع مراجع/);
+    assert.deepEqual(requested, [
+      'https://token.sensenova.ai/v1/chat/completions',
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=test-gemini-key',
+    ]);
+  });
+});
+
 test('rejects invalid and empty request bodies', async () => {
   await withEnv({}, async () => {
     for (const body of [null, [], '{}']) {
