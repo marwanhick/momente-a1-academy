@@ -1,15 +1,16 @@
 # بنية المشروع
 
 ```text
-momente-a11-academy/
+momente-a1-academy/
 ├── index.html
-├── server.js                 # خادم الملفات ونقطة AI
-├── package.json              # أمر التشغيل
-├── manus-routes.json         # مسارات المعاينة
-├── requirements.md           # المتطلبات المحفوظة
-├── architecture.md           # المعمارية واتجاه التصميم
-├── content-sources.md        # توافق الوحدات مع الكتاب
+├── server.js                 # خادم الملفات المحلي
+├── package.json              # أوامر التشغيل والاختبار
+├── vercel.json               # إعداد Serverless
+├── api/
+│   └── ai.js                 # Vercel Serverless Function
 ├── assets/
+│   ├── images/
+│   │   └── momente-icon.svg
 │   ├── css/
 │   │   ├── tokens.css
 │   │   └── app.css
@@ -17,9 +18,15 @@ momente-a11-academy/
 │       ├── course-data.js    # 12 درسًا / 360 سؤالًا
 │       ├── app.js
 │       ├── academy.js
-│       └── assistant.js      # واجهة مساعد AI
-└── public/
-    └── manus-routes.json
+│       └── assistant.js
+├── manifest.webmanifest
+├── requirements.md
+├── architecture.md
+├── content-sources.md
+├── README.md
+├── VERCEL_DEPLOY.md
+├── Dockerfile
+└── manus-routes.json
 ```
 
-لا توجد قاعدة بيانات مطلوبة لهذه النسخة؛ بيانات تقدم الطالب تبقى محليًا في المتصفح، بينما يستعمل مساعد AI خادم المشروع وسرّ Manus المدمج فقط.
+لا توجد قاعدة بيانات مطلوبة لهذه النسخة؛ بيانات تقدم الطالب تبقى محليًا في المتصفح. لا حاجة إلى `public/`: Vercel يخدم الواجهة من جذر المشروع ويحوّل `/api/ai` إلى الدالة داخل `api/`.

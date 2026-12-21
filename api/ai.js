@@ -4,6 +4,7 @@ const PROVIDERS = {
   openai: { key: "OPENAI_API_KEY", base: "https://api.openai.com/v1", model: process.env.OPENAI_MODEL || "gpt-4.1-mini" },
   manus: { key: "BUILT_IN_FORGE_API_KEY", base: process.env.BUILT_IN_FORGE_API_URL, model: process.env.MANUS_MODEL || "gpt-4.1-mini" }
 };
+const PROVIDER_TIMEOUT_MS = 6500;
 
 function messagesFor(payload) {
   const lesson = payload.lesson || {};
@@ -20,7 +21,7 @@ function messagesFor(payload) {
   return [{ role: "system", content: system }, ...prior, { role: "user", content: String(payload.message || "").trim().slice(0, 2400) }];
 }
 
-async function requestJSON(url, key, body, timeout = 18000) {
+async function requestJSON(url, key, body, timeout = PROVIDER_TIMEOUT_MS) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   try {
@@ -56,7 +57,7 @@ async function runGemini(cfg, messages) {
     role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }]
   }));
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 18000);
+  const timer = setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS);
   try {
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${cfg.model}:generateContent?key=${encodeURIComponent(key)}`, {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -91,6 +92,9 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ ok: false, error: "Method not allowed" });
   try {
     const payload = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      return res.status(400).json({ ok: false, error: "صيغة الطلب غير صالحة." });
+    }
     const message = String(payload.message || "").trim();
     if (!message) return res.status(400).json({ ok: false, error: "اكتب سؤالك أولًا." });
     const messages = messagesFor(payload);
