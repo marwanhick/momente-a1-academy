@@ -57,6 +57,33 @@ test('GET reports provider configuration without exposing credentials', async ()
   });
 });
 
+test('missing AI provider keys keeps status API healthy and returns a handled 503 for AI requests', async () => {
+  await withEnv({}, async () => {
+    let providerCalled = false;
+    globalThis.fetch = async () => {
+      providerCalled = true;
+      throw new Error('No provider should be called without a key');
+    };
+
+    const status = mockResponse();
+    await handler({ method: 'GET' }, status);
+    assert.equal(status.statusCode, 200);
+    assert.deepEqual(status.body.providers, {
+      sensenova: false,
+      gemini: false,
+      openai: false,
+      manus: false,
+    });
+
+    const answer = mockResponse();
+    await handler({ method: 'POST', body: { message: 'اشرح السؤال' } }, answer);
+    assert.equal(answer.statusCode, 503);
+    assert.equal(answer.body.ok, false);
+    assert.match(answer.body.error, /غير متاح/);
+    assert.equal(providerCalled, false);
+  });
+});
+
 test('SenseNova handles a question through the protected server route', async () => {
   await withEnv({
     SENSENOVA_API_KEY: 'test-only-key',
@@ -111,11 +138,13 @@ test('router falls back to Gemini when SenseNova is unavailable', async () => {
     AI_ROUTER_MODE: 'sensenova-first',
   }, async () => {
     const requested = [];
-    globalThis.fetch = async (url) => {
+    let geminiOptions;
+    globalThis.fetch = async (url, options) => {
       requested.push(url);
       if (url.startsWith('https://token.sensenova.ai/')) {
         return new Response(JSON.stringify({ error: { message: 'unavailable' } }), { status: 503 });
       }
+      geminiOptions = options;
       return new Response(JSON.stringify({
         candidates: [{ content: { parts: [{ text: 'رد بديل' }] } }],
       }));
@@ -128,6 +157,9 @@ test('router falls back to Gemini when SenseNova is unavailable', async () => {
     assert.equal(res.body.answer, 'رد بديل');
     assert.equal(res.body.provider, 'gemini');
     assert.equal(requested.length, 2);
+    assert.equal(requested[1], 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent');
+    assert.equal(geminiOptions.headers['x-goog-api-key'], 'test-gemini-key');
+    assert.equal(requested[1].includes('test-gemini-key'), false);
   });
 });
 
@@ -233,7 +265,7 @@ test('writing mode validates correction output and keeps lesson references in co
     assert.match(firstRequestBody.messages[0].content, /لا تخترع مراجع/);
     assert.deepEqual(requested, [
       'https://token.sensenova.ai/v1/chat/completions',
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=test-gemini-key',
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
     ]);
   });
 });
