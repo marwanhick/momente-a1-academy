@@ -1,43 +1,34 @@
 # نتائج الاختبارات — MOMENTE A1.1 Academy
 
 **التاريخ:** 2026-12-22  
-**بيئة التنفيذ:** Node.js في Manus Sandbox، لا مفاتيح AI حية، لا deployment جديد.
+**بيئة التنفيذ:** Node.js وChromium محليان في Manus Sandbox؛ لا مفاتيح AI حية. لم يُنشر إصدار جديد.
 
-## ملخص الحالات
+## ملخص النتائج
 
 | الفحص | الحالة | النتيجة |
 |---|---|---|
-| `npm test` | Passed | 12 اختبارًا، 0 فشل، 0 تخطي. |
-| `npm run check` | Passed | `node --check` على server.js وapi files وsw.js وجميع `assets/js/*.js`. |
-| JSON parse (`vercel.json`, `package.json`, `manifest.webmanifest`) | Passed | ملفات JSON صالحة. |
-| `git diff --check` | Passed | لا مسافات/أخطاء patch معروفة. |
-| عدد الدروس والأسئلة | Passed | 12 درسًا، 30 سؤالًا لكل درس، 360 إجمالًا. |
-| توافق هدف عناصر التنقل مع views | Passed جزئيًا | كل قيم `data-v` فحصت كـ IDs موجودة؛ هذا فحص بنيوي لا تفاعل متصفح. |
-| HTTP محلي `/` و`/index.html` | Passed | كلاهما 200 و`text/html`. |
-| HTTP محلي للـCSS/JS/SVG/manifest/sw | Passed | 17 مسارًا للأصول رجعت 200 مع MIME متوقع. |
-| HTTP محلي `/api/health` | Passed | 200 JSON. |
-| HTTP محلي JSON تالف لـ`POST /api/ai` | Passed | 400 JSON دون crash. |
-| Health Function عبر unit mocks | Passed | 200 و`no-store`، استجابة لا تحتوي أسرارًا؛ اختبار POST يعيد 405. |
-| SenseNova/Gemini router | Passed عبر Mock فقط | التغطية القائمة تختبر SenseNova الأولوية والـfallback، وvoice/writing. اتصال حي: Not Tested. |
-| Vercel Preview deployment بعد الإصلاح | Not Tested | يتطلب deployment جديدًا على Vercel؛ لم أنفذه أو أمتلك نتيجة منه. |
-| Production domain بعد الإصلاح | Not Tested | لم يحدث نشر Production. الفحص الحي قبل التغيير أظهر 404 للواجهة و200 لبعض API. |
-| Browser Console/Network وتفاعل الواجهة | Not Tested | لم يتوفر تشغيل متصفح تفاعلي للموقع المحلي في هذه الجولة. |
-| قياسات viewport والأجهزة الفعلية | Not Tested | لا يوجد اختبار جديد على شاشات 320–1920 أو Android/iPhone/Tablet. |
-| PWA install/offline cache في متصفح | Not Tested | عناوين الملفات اختبرت عبر HTTP المحلي فقط. |
-| فحص vulnerabilities للاعتماديات | غير مطبق/Not Tested | المشروع بلا اعتماديات npm مدرجة أو تثبيت مطلوب. |
+| `npm run build` | ناجح | فحص تمهيدي: 19 ملفًا مطلوبًا، و15 مرجعًا محليًا، و2 API Functions. ليس بناء Vercel سحابيًا. |
+| `npm run check` | ناجح | فحص صياغة ملفات الخادم وAPI وService Worker وسكربت الفحص وكل وحدات JavaScript. |
+| `npm test` | ناجح | 12 اختبارًا، 0 فشل، 0 تخطٍّ. |
+| JSON و`git diff --check` | ناجح | ملفات JSON صالحة ولا أخطاء whitespace في التغييرات. |
+| المحتوى التعليمي | ناجح | 12 درسًا و360 سؤالًا (30 لكل درس)، دون حذف. |
+| HTTP محلي للصفحة والأصول | ناجح | `/`, `/index.html`، كل مراجع CSS/JS/SVG/manifest و`/sw.js` أعادت 200 مع MIME مناسب. |
+| API المحلي | ناجح ضمن النطاق المحلي | `GET /api/health` و`HEAD /api/health` و`GET /api/ai` أعادت 200؛ JSON غير صالح لـ`POST /api/ai` أعاد 400. |
+| حجب الملفات الخاصة | ناجح | `/.git/config`, `/server.js`, `/api/ai.js`, `/.env` أعادت 404. |
+| Chromium والتجاوب | ناجح في المتصفح المحلي | اختُبرت عروض 320، 360، 375، 390، 412، 430، 768، 1024، 1366، 1920px؛ لم يظهر overflow أفقي أو أخطاء Console/JavaScript في جلسة الفحص. التفاعل والتنقل والقائمة السفلية وعرض درس ذي 30 سؤالًا تم فحصها. ليس اختبار أجهزة فعلية. |
+| Vercel Preview بعد التغيير | غير متاح/فشل قبل URL | ظهر status `FAILURE` للـcommit الأول `ddbf8f8` ولم ينتج URL صالحًا؛ سجل السبب غير متاح دون جلسة Vercel. لم يُختبر Preview الحالي عبر Vercel. |
+| Production | لم يُختبر ولم يتغير | لا نشر ولا تغيير لإعداد Production. |
+| مزودات AI الحية | لم تُختبر | اختبارات المزودات تستخدم mocks؛ لم تُضف مفاتيح أو تُرسل طلبات لمزود خارجي. |
 
-## الاختبارات المنفذة بالتفصيل
+## تفاصيل الاختبارات المحلية
 
-- `npm test` شمل اختبارات API ذات Mock، سلامة محتوى الدروس، مخزن التعلم، والتحدي اليومي، واختبار `api/health.js` الجديد.
-- `npm run check` فحص صياغة ملفات JavaScript المحددة وكل وحدات الواجهة.
-- شُغّل `npm start` محليًا بمنفذ 3188، وأرسلت طلبات HTTP إلى الصفحة وجميع ملفات CSS/JS والصورة وManifest وService Worker. ثم أُوقف الخادم.
-- اختُبر طلب JSON تالف إلى AI محليًا، وكانت النتيجة 400.
-- جرى فحص الموقع المنشور **قبل الإصلاح فقط**. أعاد `GET /`, `/index.html`, وطلبات الأصول 404، فيما عملت `/api/health` و`/api/ai`. لا تمثل هذه القياسات تحققًا بعد الإصلاح.
+- شُغّل `npm run build` (فحص مسبق للنشر الثابت)، ثم `npm run check` و`npm test`؛ نجحت جميع الاختبارات الاثني عشر.
+- شُغّل خادم `server.js` محليًا على loopback. أعادت المسارات المطلوبة والأصول المستخرجة من `index.html` استجابات 200. اختُبر GET وHEAD للصحة، وGET لمعلومات تهيئة AI، وPOST بجسم JSON تالف.
+- تحقق منع تقديم ملفات المستودع الداخلية بواسطة طلبات مباشرة إلى `.git/config` و`server.js` و`api/ai.js` و`.env`، وجميعها رجعت 404.
+- اختبارات API التي تتطلب اتصال مزود حقيقي غير منفذة؛ لا يوجد مفتاح SenseNova أو Gemini في بيئة الاختبار.
 
-## النواقص المطلوبة قبل اعتماد الإنتاج
+## ما لم يتم التحقق منه
 
-1. رفع الفرع إلى GitHub وإنشاء Pull Request للمراجعة.
-2. بعد وصول الفرع إلى Vercel عبر Preview، اختبار موارد Static وFunctions بمصفوفة [VERCEL_DEPLOYMENT_GUIDE.md](./VERCEL_DEPLOYMENT_GUIDE.md).
-3. إعداد `SENSENOVA_API_KEY` سرًا إن كان المطلوب اختبار اتصال حي.
-4. اختبار Browser Console/Network والتفاعلات والواجهات بأحجام الهاتف والكمبيوتر، ثم PWA/offline.
-5. عدم الدمج أو نشر Production حتى موافقة المستخدم.
+لم يتم الحصول على سجل بناء Vercel أو URL Preview. لذلك لا يمكن تأكيد نجاح تكوين Static/Functions داخل Vercel أو نجاح المسارات على المنصة بعد الإصلاح. كما لم يُختبر AI حيًا، ولا PWA/offline install على جهاز فعلي، ولا أجهزة Android/iOS فعلية. يوجد خطر تشغيلي متبقٍ: لا توجد آلية rate limit دائمة مضافة إلى `/api/ai`؛ يُنصح بإعداد حماية/حدود استخدام عبر مزود الاستضافة قبل فتح API على نطاق عام.
+
+لا يُعد اجتياز الاختبارات المحلية تأكيدًا لنشر Production. انظر [دليل Vercel](./VERCEL_DEPLOYMENT_GUIDE.md) لاختبارات ما بعد Preview.

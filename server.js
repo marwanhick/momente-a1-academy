@@ -7,6 +7,7 @@ import aiHandler from './api/ai.js';
 
 const root = resolve(fileURLToPath(new URL('.', import.meta.url)));
 const port = Number(process.env.PORT || 3000);
+const host = process.env.HOST || '127.0.0.1';
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -71,6 +72,15 @@ async function serveStatic(req, res) {
   }
 
   const requestedPath = pathname === '/' ? '/index.html' : pathname;
+  const isPublicAsset = requestedPath === '/index.html'
+    || requestedPath === '/manifest.webmanifest'
+    || requestedPath === '/sw.js'
+    || requestedPath.startsWith('/assets/');
+  if (!isPublicAsset || requestedPath.split('/').some((part) => part.startsWith('.'))) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Not found');
+    return;
+  }
   const filePath = resolve(root, `.${requestedPath}`);
   if (filePath !== root && !filePath.startsWith(`${root}${sep}`)) {
     res.writeHead(404);
@@ -98,7 +108,7 @@ async function serveStatic(req, res) {
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
-    if (url.pathname === '/api/health' && req.method === 'GET') {
+    if (url.pathname === '/api/health' && (req.method === 'GET' || req.method === 'HEAD')) {
       sendJson(res, 200, { ok: true, service: 'momente-academy' });
       return;
     }
@@ -120,4 +130,4 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(port, '0.0.0.0', () => console.log(`Momente Academy listening on ${port}`));
+server.listen(port, host, () => console.log(`Momente Academy listening on http://${host}:${port}`));

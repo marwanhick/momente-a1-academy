@@ -15,12 +15,12 @@
 
 1. **Root Directory:** `./`.
 2. **Framework Preset:** `Other` / لا يوجد Framework خاص.
-3. **Build Command:** فارغ، ما لم يُضف build حقيقي مستقبلًا.
-4. **Output Directory:** فارغ (استخدم الملفات من جذر المشروع؛ لا تضع `dist` غير موجود).
+3. **Build Command:** `null` في `vercel.json`؛ لا يوجد framework build، وهذا لا يشغّل `npm run build`.
+4. **Output Directory:** `.` في `vercel.json` لاستخدام ملفات جذر المشروع؛ لا تغيّره إلى `dist` غير الموجود.
 5. **Install Command:** الافتراضي مقبول؛ لا توجد اعتماديات تشغيلية خارج Node.js.
 6. لا تضف rewrite شاملًا إلى `server.js` أو إلى `/index.html` قبل التأكد من تأثيره على API والملفات الثابتة.
 
-> يجب إنشاء deployment جديد بعد إدراج هذا الفرع؛ الإعداد المنشور السابق لا يتغير بمجرد تعديل الملفات.
+> بعد رفع الفرع، فشل Vercel Preview التلقائي قبل توفير URL. يلزم فتح سجل deployment في لوحة Vercel، وتشخيص البناء، ثم التحقق من Preview جديد؛ لم تُختبر المسارات بعد التغيير.
 
 ## متغيرات AI
 
@@ -61,3 +61,12 @@
 - إذا عاد Build log إلى `Using server.js as the root entrypoint`، تأكد أن `.vercelignore` موجود في جذر المشروع، وأن `server.js` مستبعد من ملفات deployment، وأن Vercel يبني commit الصحيح.
 - إذا كانت API تعمل والصفحة لا، أعد فحص موارد Static بدل إضافة rewrites عشوائية.
 - إذا ظهرت الواجهة وظهر 404 لمسار أصل بعينه، افحص اسم الملف وحالته في Git وحساسية الأحرف والمسار المطلق المستخدم في HTML.
+
+## مراجع إعداد Vercel
+
+- [Build configuration](https://vercel.com/docs/builds/configure-a-build): اختيار preset وأوامر البناء للملفات الثابتة.
+- [vercel.json configuration](https://vercel.com/docs/project-configuration/vercel-json): `framework`, `buildCommand`, `outputDirectory` وخصائص المشروع.
+- [Vercel Functions](https://vercel.com/docs/functions): تشغيل Functions ضمن `api/`.
+- [.vercelignore](https://vercel.com/docs/deployments/vercel-ignore): استثناء ملفات من حزمة النشر.
+
+هذه المراجع تصف الإعداد المقصود ولا تعوض اختبار Preview؛ الفشل السابق لم يوفّر URL للتحقق من deployment.
