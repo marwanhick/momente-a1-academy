@@ -1,0 +1,2 @@
+# Local Node HTTP server is for development/Docker only; Vercel serves root assets statically.
+server.js

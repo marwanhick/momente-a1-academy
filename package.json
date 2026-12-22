@@ -9,6 +9,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "check": "node --check server.js && node --check api/ai.js && node --check api/health.js && node --check sw.js && for file in assets/js/*.js; do node --check \"$file\" || exit; done"
   }
 }

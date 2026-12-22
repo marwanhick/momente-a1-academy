@@ -1,46 +1,50 @@
-# Momente A1.1 Academy — Vercel AI Setup
+# Momente A1.1 Academy — Vercel Deployment
 
-## Vercel project
-- Framework Preset: Other
-- Root Directory: `./`
-- Build Command: leave empty (the app is static and needs no build).
-- Output Directory: leave empty; Vercel serves `index.html` and assets from the project root.
-- Install Command: leave empty; there are no runtime dependencies.
-- No `public/` directory is required.
+راجع [VERCEL_DEPLOYMENT_GUIDE.md](./VERCEL_DEPLOYMENT_GUIDE.md) لتفاصيل إعداد المشروع والتحقق من Preview بعد الإصلاح.
 
-## Environment Variables (add as Secret)
-Required:
-- `SENSENOVA_API_KEY` — your SenseNova key.
+## بنية الملفات
 
-Optional fallbacks:
+- Static: `index.html`, `assets/`, `sw.js`, `manifest.webmanifest` من جذر المشروع.
+- Functions: `api/ai.js`, `api/health.js`.
+- `server.js` للتطوير المحلي وDocker؛ يستبعد من Vercel بواسطة `.vercelignore` كي لا يُلتقط كمدخل Node بديل عن الواجهة الثابتة.
+
+## مفاتيح مزودي الذكاء الاصطناعي
+
+أضفها كمتغيرات سرية في Vercel Project Settings، ولا تضعها في Git:
+
+مطلوب لتفعيل المزود الأساسي:
+- `SENSENOVA_API_KEY` — مفتاح SenseNova.
+
+اختياري للمزودين البديلين:
 - `GEMINI_API_KEY`
 - `OPENAI_API_KEY`
-- `BUILT_IN_FORGE_API_KEY` and `BUILT_IN_FORGE_API_URL`
+- `BUILT_IN_FORGE_API_KEY` و`BUILT_IN_FORGE_API_URL`
 
-Optional model configuration:
-- `SENSENOVA_MODEL` (default: `sensenova-6.9-flash`)
-- `GEMINI_MODEL` (default: `gemini-2.5-flash`)
-- `OPENAI_MODEL` (default: `gpt-4.1-mini`)
+اختياري لضبط النموذج/التوجيه:
+- `SENSENOVA_MODEL` (الافتراضي `sensenova-6.9-flash`)
+- `GEMINI_MODEL` (الافتراضي `gemini-2.5-flash`)
+- `OPENAI_MODEL` (الافتراضي `gpt-4.1-mini`)
 - `MANUS_MODEL`
-- `AI_ROUTER_MODE`: `auto` (default), `sensenova-first`, or `gemini-first`
+- `AI_ROUTER_MODE`: `auto` (الافتراضي)، `sensenova-first`، أو `gemini-first`.
 
-After adding/changing variables, redeploy the latest deployment.
+بعد إضافة أو تغيير أي متغير، أنشئ deployment جديدًا. لا يمكن استنتاج اتصال حي ناجح من وجود المفتاح وحده؛ اختبره بطلب حقيقي آمن. في جولة الإصلاح الحالية لم يجر اتصال حي بـSenseNova.
 
-## Deploy
-1. Import this repository into Vercel and keep the project root as `./`.
-2. Add `SENSENOVA_API_KEY` under Project Settings → Environment Variables (Production; add Preview/Development if needed).
-3. Deploy. The static app is served at `/`; the AI endpoint is `POST /api/ai`.
-4. Open the deployment and verify the app. A `GET /api/ai` response reports configured provider names only, never key values.
-5. To run locally, use Node.js 20+ and `npm start`; define provider keys in the shell or a local ignored `.env` loader of your choice. The repository does not load `.env` files itself.
+## التشغيل المحلي
 
-The static shell and learning assets are cached by `sw.js` for offline access after the first successful load. API calls are never cached; AI conversation and speech recognition services that require a network connection remain unavailable offline.
+يتطلب Node.js 20+:
 
-## Smart routing
-By default, the router tries SenseNova first for all questions, then Gemini, OpenAI, and Manus when configured. `AI_ROUTER_MODE=gemini-first` explicitly changes the preferred provider. If a provider fails or times out, it tries the next configured provider. Each attempt has a 6.5-second timeout, keeping the full fallback chain within the configured 30-second function duration.
+```bash
+npm start
+npm test
+npm run check
+```
 
-Speed depends on provider latency, network conditions, account limits, and model availability. Fallback improves availability but may increase response time.
+ثم افتح `http://localhost:3000`. يمرر الخادم المحلي طلب AI إلى `api/ai.js`.
 
-## Security
-Never put API keys in frontend files, GitHub, browser storage, or chat. Add keys only in Vercel Environment Variables as Secret values.
+## الأمان والعمل دون اتصال
 
-`server.js` remains for local development. Vercel uses the serverless endpoint in `api/ai.js`.
+لا تضع مفاتيح AI في ملفات Frontend أو GitHub أو LocalStorage. Health API يعيد حالة خدمة عامة فقط. يخزن Service Worker غلاف التطبيق وملفاته الثابتة، ولا يخزن طلبات `/api/`؛ تظل AI والتعرف الصوتي الذي يحتاج الشبكة غير متاحة دون اتصال.
+
+## حالة تحقق الإصلاح
+
+تشغيل الاختبارات المحلية وHTTP موثق في [TEST_RESULTS.md](./TEST_RESULTS.md). لم ينفذ بعد deployment Preview أو Production بعد إضافة `.vercelignore`؛ لا تعتبر الصفحة قد تم التحقق منها على Vercel حتى تُفحص موارد ونتائج deployment جديد.
