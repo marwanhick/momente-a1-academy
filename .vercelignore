@@ -1,2 +1,18 @@
-# Local Node HTTP server is for development/Docker only; Vercel serves root assets statically.
+# Keep only the static app, serverless API code, and Vercel configuration in the deployment.
+# Static runtime files (index.html, assets/, manifest.webmanifest, sw.js) remain included.
+# Keep api/ and package.json: Vercel discovers Functions there and package.json declares ESM.
 server.js
+Dockerfile
+README.md
+PROJECT_STRUCTURE.md
+PRODUCTION_READINESS_REPORT.md
+TESTING_REPORT.md
+TEST_RESULTS.md
+VERCEL_DEPLOY.md
+VERCEL_DEPLOYMENT_GUIDE.md
+architecture.md
+content-sources.md
+requirements.md
+manus-routes.json
+test/
+scripts/

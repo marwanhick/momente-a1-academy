@@ -5,7 +5,7 @@
 - `index.html` و`assets/` و`sw.js` و`manifest.webmanifest`: ملفات Static من جذر المشروع.
 - `api/ai.js`: Vercel Function الخاصة بمساعد AI.
 - `api/health.js`: Vercel Function مستقلة لفحص الصحة.
-- `server.js`: خادم تطوير محلي وDocker فقط؛ يستبعد من حزمة Vercel في `.vercelignore`.
+- `server.js`: خادم تطوير محلي وDocker فقط؛ يستبعد من Vercel. يستثني `.vercelignore` أيضًا Dockerfile والاختبارات والسكربتات والتوثيق غير اللازم للتشغيل، مع إبقاء `api/` و`package.json` وملفات الواجهة.
 
 لا يعتمد هذا المشروع على framework build أو مجلد `dist/` أو `public/`، ولا يحتاج rewrite لصفحة SPA؛ الروابط داخل التطبيق hash-based. لا تزل استثناء `server.js` دون إعادة فحص سلوك Vercel، لأن ظهوره كـ root entrypoint كان السبب المرصود لغياب الملفات الثابتة.
 
@@ -20,7 +20,7 @@
 5. **Install Command:** الافتراضي مقبول؛ لا توجد اعتماديات تشغيلية خارج Node.js.
 6. لا تضف rewrite شاملًا إلى `server.js` أو إلى `/index.html` قبل التأكد من تأثيره على API والملفات الثابتة.
 
-> بعد رفع الفرع، فشل Vercel Preview التلقائي قبل توفير URL. يلزم فتح سجل deployment في لوحة Vercel، وتشخيص البناء، ثم التحقق من Preview جديد؛ لم تُختبر المسارات بعد التغيير.
+> فحص GitHub للـcommit `7c5898e8ae2f1afe07d5eea637b1381bf583ed2b` حالته `FAILURE`. تعذر قراءة Build Logs: صفحة Vercel بلا جلسة أظهرت `TeamNotFound` ولم تعرض السجل، وVercel CLI غير متاح. يلزم حساب مسجل وله صلاحية على فريق `marwanhicks-projects` ومشروع `momente-a1-academy` لفتح سجل هذا الـdeployment. سبب الفشل غير معروف، ولم يُختبر Preview بعد التغيير.
 
 ## متغيرات AI
 
@@ -69,4 +69,4 @@
 - [Vercel Functions](https://vercel.com/docs/functions): تشغيل Functions ضمن `api/`.
 - [.vercelignore](https://vercel.com/docs/deployments/vercel-ignore): استثناء ملفات من حزمة النشر.
 
-هذه المراجع تصف الإعداد المقصود ولا تعوض اختبار Preview؛ الفشل السابق لم يوفّر URL للتحقق من deployment.
+هذه المراجع تصف الإعداد المقصود ولا تعوض اختبار Preview. لا تعتمد deployment قبل مراجعة سجل الفشل واختبار URL فعليًا.

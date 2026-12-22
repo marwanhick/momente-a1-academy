@@ -12,13 +12,13 @@
 |---|---|
 | `npm run build` | ناجح: فحص 19 ملفًا مطلوبًا و15 مرجعًا محليًا و2 API Functions. |
 | `npm run check` | ناجح: صياغة ملفات JavaScript محددة وكل وحدات الواجهة. |
-| `npm test` | ناجح: 12 اختبارًا، 0 إخفاقات. هذا الرقم يحل محل رقم 10 في سجل أقدم. |
+| `npm test` | ناجح: 13 اختبارًا، 0 إخفاقات؛ يتضمن اختبار غياب جميع مفاتيح AI. |
 | JSON و`git diff --check` | ناجح. |
 | HTTP محلي | `/`, `/index.html`، جميع روابط CSS/JS/SVG/manifest و`/sw.js`، و`/api/health` و`/api/ai` اختُبرت؛ الردود المتوقعة 200. GET وHEAD للصحة 200 وJSON تالف إلى AI 400. |
 | اختبار ملفات خاصة | `/.git/config`, `/server.js`, `/api/ai.js`, `/.env` جميعها 404 من خادم التطوير المحلي. |
 | المحتوى | بقي 12 درسًا و360 سؤالًا. |
 | Browser/Responsive | Chromium محلي: عروض 320، 360، 375، 390، 412، 430، 768، 1024، 1366، 1920px؛ لا overflow أفقي أو أخطاء Console/JavaScript أثناء الجولة. فُحص التنقل وmobile dock وعرض درس 30 سؤالًا. ليست اختبارات أجهزة فعلية. |
-| Vercel Preview | غير مؤكد: Preview الأول فشل قبل توفير URL؛ سجل الفشل غير متاح دون جلسة Vercel. لم يُجر تسجيل دخول أو نشر Production. |
+| Vercel Check | فشل على `7c5898e8ae2f1afe07d5eea637b1381bf583ed2b`; تعذر الوصول إلى Build Logs بلا صلاحية على فريق/مشروع Vercel. سبب الفشل غير معروف، ولا ندعي نجاح Preview. |
 | مزود AI حي | غير مختبر؛ API mocks فقط ولا توجد مفاتيح في بيئة الفحص. |
 
 ## ملاحظات الأمان والقيود
@@ -26,4 +26,5 @@
 - تُقرأ مفاتيح SenseNova/Gemini وغيرها server-side؛ نقل Gemini إلى `x-goog-api-key` يمنع ظهوره في query URL. لم تُضاف مفاتيح حقيقية إلى المستودع أو الواجهة.
 - لا توجد rate limit دائمة على `/api/ai` في التغييرات الحالية. عند إتاحة endpoint للجمهور، أضف حدود طلبات ومراقبة تكلفة عبر الاستضافة أو gateway موثوق.
 - نجاح الاختبارات المحلية لا يؤكد أن Vercel نشر Static resources وFunctions بنجاح؛ يلزم Preview فعلي لاختبار المنصة.
+- عند فتح رابط Vercel بلا جلسة ظهر `TeamNotFound`/`DashboardNavigationFailure`، بينما يعرض GitHub حالة `FAILURE` ورابط deployment فقط. يلزم حساب Vercel مخوّل على `marwanhicks-projects` ومشروع `momente-a1-academy` لقراءة السجل وتشخيص السبب.
 - لم يُختبر تثبيت PWA على أجهزة فعلية، ولا صوت الأجهزة أو صلاحيات الميكروفون، ولا اتصال حي بأي مزود AI.

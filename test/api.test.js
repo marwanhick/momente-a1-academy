@@ -57,6 +57,33 @@ test('GET reports provider configuration without exposing credentials', async ()
   });
 });
 
+test('missing AI provider keys keeps status API healthy and returns a handled 503 for AI requests', async () => {
+  await withEnv({}, async () => {
+    let providerCalled = false;
+    globalThis.fetch = async () => {
+      providerCalled = true;
+      throw new Error('No provider should be called without a key');
+    };
+
+    const status = mockResponse();
+    await handler({ method: 'GET' }, status);
+    assert.equal(status.statusCode, 200);
+    assert.deepEqual(status.body.providers, {
+      sensenova: false,
+      gemini: false,
+      openai: false,
+      manus: false,
+    });
+
+    const answer = mockResponse();
+    await handler({ method: 'POST', body: { message: 'اشرح السؤال' } }, answer);
+    assert.equal(answer.statusCode, 503);
+    assert.equal(answer.body.ok, false);
+    assert.match(answer.body.error, /غير متاح/);
+    assert.equal(providerCalled, false);
+  });
+});
+
 test('SenseNova handles a question through the protected server route', async () => {
   await withEnv({
     SENSENOVA_API_KEY: 'test-only-key',
