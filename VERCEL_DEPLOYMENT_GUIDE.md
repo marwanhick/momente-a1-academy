@@ -20,7 +20,7 @@
 5. **Install Command:** الافتراضي مقبول؛ لا توجد اعتماديات تشغيلية خارج Node.js.
 6. لا تضف rewrite شاملًا إلى `server.js` أو إلى `/index.html` قبل التأكد من تأثيره على API والملفات الثابتة.
 
-> فحص GitHub للـcommit `7c5898e8ae2f1afe07d5eea637b1381bf583ed2b` حالته `FAILURE`. تعذر قراءة Build Logs: صفحة Vercel بلا جلسة أظهرت `TeamNotFound` ولم تعرض السجل، وVercel CLI غير متاح. يلزم حساب مسجل وله صلاحية على فريق `marwanhicks-projects` ومشروع `momente-a1-academy` لفتح سجل هذا الـdeployment. سبب الفشل غير معروف، ولم يُختبر Preview بعد التغيير.
+> فشل فحص GitHub على commit التنفيذ `98da6c0bd83516e43805f298b7709517cfa8e09b`، كما فشل commit `7c5898e` السابق. تعذر قراءة Build Logs: صفحة Vercel بلا جلسة أظهرت `TeamNotFound` ولم تعرض السجل، وVercel CLI غير متاح. يلزم حساب مسجل وله صلاحية على فريق `marwanhicks-projects` ومشروع `momente-a1-academy` لفتح سجل الـdeployment. سبب الفشل غير معروف، ولم يُختبر Preview بعد التغيير.
 
 ## متغيرات AI
 

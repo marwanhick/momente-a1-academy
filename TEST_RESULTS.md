@@ -18,7 +18,7 @@
 | منع الملفات الخاصة في خادم التطوير | ناجح سابقًا | `/.git/config`, `/server.js`, `/api/ai.js`, `/.env` تعيد 404. |
 | نطاق ملفات Vercel | ناجح كفحص إعداد | مدقق preflight يؤكد عدم استثناء الملفات التشغيلية المطلوبة واستثناء التقارير والاختبارات والسكربتات. لم تُفحص حزمة Vercel فعلية. |
 | Chromium والتجاوب | ناجح سابقًا محليًا | عروض 320، 360، 375، 390، 412، 430، 768، 1024، 1366، 1920px؛ دون overflow أفقي أو أخطاء Console/JavaScript في جلسة الاختبار. ليس اختبار أجهزة فعلية. |
-| Vercel Check على `7c5898e` | `FAILURE` مؤكد من GitHub | فشل الفحص على SHA `7c5898e8ae2f1afe07d5eea637b1381bf583ed2b` عند `2026-12-22T00:29:22Z`. |
+| Vercel Check على `98da6c0` | `FAILURE` مؤكد من GitHub | فشل الفحص على آخر commit تنفيذ `98da6c0bd83516e43805f298b7709517cfa8e09b` عند `2026-12-22T00:36:52Z`; فشل commit `7c5898e` سابقًا أيضًا. |
 | سجل بناء Vercel | غير متاح | رابط لوحة Deployment يعرض `TeamNotFound`/`DashboardNavigationFailure` دون سجل؛ CLI غير مثبت/غير متاح هنا. لم يُستنتج سبب الفشل. |
 | Production | لم يُنشر ولم يتغير | لا نشر ولا تغيير إعداد Production. |
 | اتصال AI حي | لم يُختبر | لا مفاتيح ولا طلبات لمزودي AI؛ اختبارات المزوّدات تستخدم mocks. |
@@ -34,7 +34,7 @@
 
 ## تشخيص Vercel والحدود
 
-فحص GitHub يربط `Vercel FAILURE` بالـcommit `7c5898e8ae2f1afe07d5eea637b1381bf583ed2b`. جُرّب فتح رابط الـdeployment دون تسجيل دخول، لكنه لم يُظهر Build Logs؛ ظهرت حالة `TeamNotFound`/`DashboardNavigationFailure`. لا تتضمن نتيجة GitHub رسالة سبب، وVercel CLI غير متاح. يتطلب تحديد الخطأ حسابًا مسجلًا وله صلاحية مشاهدة مشروع `momente-a1-academy` ضمن فريق `marwanhicks-projects`، ثم قراءة Build Logs لذلك الـdeployment. لم يُخمّن سبب الفشل.
+فشل GitHub Check على commit `7c5898e8ae2f1afe07d5eea637b1381bf583ed2b` ثم فشل مجددًا على commit التنفيذ `98da6c0bd83516e43805f298b7709517cfa8e09b`. فتح رابط أحدث deployment دون تسجيل دخول أعاد صفحة لوحة تتضمن `TeamNotFound`/`DashboardNavigationFailure` ولا تعرض Build Logs. لا تتضمن نتيجة GitHub رسالة سبب، وVercel CLI غير متاح. يتطلب تحديد الخطأ حسابًا مسجلًا وله صلاحية مشاهدة مشروع `momente-a1-academy` ضمن فريق `marwanhicks-projects`، ثم قراءة Build Logs لذلك الـdeployment. لم يُخمّن سبب الفشل.
 
 لذلك لا يمكن اعتبار فحص Vercel نجاحًا ولا تأكيد أن الملفات أو API Functions تعمل على Vercel. يلزم Preview جديد وفحص URL بعد الوصول إلى السجل/حل الفشل. نجاح الاختبارات المحلية لا يغني عن ذلك.
 
